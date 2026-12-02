@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>한국 전통 장기 (7급 AI)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: #2b2118;
+    color: #f7efe2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 10px 24px;
+    user-select: none;
+  }
+  .top-nav {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+  }
+  .home-btn {
+    text-decoration: none;
+    background: #4a3726;
+    color: #f7efe2;
+    border: 1px solid #8c6d46;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 700;
+  }
+  .home-btn:hover { background: #5e4631; }
+  .title-box {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #f3c677;
+  }
+  .status-bar {
+    width: 100%;
+    max-width: 540px;
+    background: #3b2d20;
+    border: 1.5px solid #7c5e3a;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.92rem;
+  }
+  .turn-badge {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 800;
+  }
+  .turn-cho { background: #14532d; color: #bbf7d0; border: 1px solid #22c55e; }
+  .turn-han { background: #7f1d1d; color: #fecaca; border: 1px solid #ef4444; }
+  .score-text { font-size: 0.85rem; color: #e5d4b7; }
+  .commentary {
+    width: 100%;
+    max-width: 540px;
+    background: #1f1710;
+    border-left: 4px solid #e0a94f;
+    padding: 7px 11px;
+    font-size: 0.86rem;
+    color: #f3dfb9;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 8px;
+  }
+  .board-wrap {
+    width: 100%;
+    max-width: 540px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  canvas {
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .controls {
+    width: 100%;
+    max-width: 540px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    padding: 10px 6px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fff;
+    transition: opacity 0.15s;
+  }
+  button:hover { opacity: 0.9; }
+  .btn-new { background: #b45309; }
+  .btn-undo { background: #475569; }
+  .btn-pass { background: #0f766e; }
+  .btn-sound { background: #6d28d9; }
+
+  /* 모달 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #36281c;
+    border: 2px solid #c6923a;
+    border-radius: 14px;
+    padding: 20px;
+    width: 100%;
+    max-width: 400px;
+    color: #f7efe2;
+  }
+  .modal h2 { font-size: 1.2rem; color: #f3c677; margin-bottom: 14px; text-align: center; }
+  .form-group { margin-bottom: 12px; }
+  .form-group label { display: block; font-size: 0.86rem; margin-bottom: 4px; color: #e2d1b5; }
+  .form-group select {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #8c6d46;
+    background: #231911;
+    color: #fff;
+    font-size: 0.95rem;
+  }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-actions button { flex: 1; padding: 11px; }
+</style>
+</head>
+<body>
+  <div class="top-nav">
+    <a href="index.html" class="home-btn">&larr; 게임 선택</a>
+    <div class="title-box">한국 전통 장기</div>
+    <span style="font-size:0.82rem; color:#d4b98c;" id="modeLabel">AI 7급(중급)</span>
+  </div>
+
+  <div class="status-bar">
+    <div>차례: <span id="turnBadge" class="turn-badge turn-cho">초(楚) 선수</span></div>
+    <div class="score-text" id="scoreText">초 72.0 : 한 73.5</div>
+  </div>
+
+  <div class="commentary" id="commentary">대국이 시작되었습니다. 초(楚)부터 먼저 둡니다.</div>
+
+  <div class="board-wrap">
+    <canvas id="boardCanvas" width="540" height="600"></canvas>
+  </div>
+
+  <div class="controls">
+    <button class="btn-new" onclick="openSetupModal()">새 대국</button>
+    <button class="btn-undo" onclick="undoMove()">무르기</button>
+    <button class="btn-pass" onclick="passTurn()">한 수 쉼</button>
+    <button class="btn-sound" id="soundBtn" onclick="toggleSound()">소리 켜짐</button>
+  </div>
+
+  <!-- 새 대국 설정 모달 -->
+  <div class="modal-backdrop" id="setupModal">
+    <div class="modal">
+      <h2>새 대국 설정</h2>
+      <div class="form-group">
+        <label>대전 모드 및 AI 기력</label>
+        <select id="selMode">
+          <option value="1">입문 (10급 AI)</option>
+          <option value="2">초급 (9급 AI)</option>
+          <option value="3" selected>7급 (중급 AI - 기본)</option>
+          <option value="4">5급 (상급 AI)</option>
+          <option value="0">2인용 로컬 대전</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>초(楚 - 아래쪽) 상차림</label>
+        <select id="selChoSetup">
+          <option value="MSMS" selected>마상마상 (왼마 오른상)</option>
+          <option value="SMSM">상마상마 (왼상 오른마)</option>
+          <option value="MSSM">마상상마 (안상 바깥마)</option>
+          <option value="SMMS">상마마상 (안마 바깥상)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>한(漢 - 위쪽) 상차림</label>
+        <select id="selHanSetup">
+          <option value="MSMS" selected>마상마상</option>
+          <option value="SMSM">상마상마</option>
+          <option value="MSSM">마상상마</option>
+          <option value="SMMS">상마마상</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button style="background:#475569;" onclick="closeSetupModal()">취소</button>
+        <button style="background:#b83227;" onclick="applyNewGame()">대국 시작</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('boardCanvas');
+const ctx = canvas.getContext('2d');
+
+const ROWS = 10;
+const COLS = 9;
+const PAD_X = 42;
+const PAD_Y = 42;
+const CELL_W = (canvas.width - PAD_X * 2) / (COLS - 1);
+const CELL_H = (canvas.height - PAD_Y * 2) / (ROWS - 1);
+
+let board = [];
+let turn = 'cho'; // 'cho' (bottom, green) | 'han' (top, red)
+let selected = null;
+let legalMoves = [];
+let lastMove = null;
+let history = [];
+let aiLevel = 3; // 0 = 2P, 1..4 = AI
+let choSetup = 'MSMS';
+let hanSetup = 'MSMS';
+let gameOver = false;
+let soundEnabled = true;
+let aiThinking = false;
+
+const PIECE_VALUES = { K: 0, R: 13, C: 7, H: 5, E: 3, A: 3, P: 2 };
+const HANJA = {
+  cho: { K: '楚', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '卒' },
+  han: { K: '漢', R: '車', C: '包', H: '馬', E: '象', A: '士', P: '兵' }
+};
+
+// 효과음 (Web Audio API)
+let audioCtx = null;
+function playClickSound(type = 'move') {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (type === 'capture') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'check') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.setValueAtTime(660, now + 0.1);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc.start(now); osc.stop(now + 0.25);
+    } else {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(170, now);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.08);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundBtn').textContent = soundEnabled ? '소리 켜짐' : '소리 꺼짐';
+}
+
+function openSetupModal() { document.getElementById('setupModal').classList.add('open'); }
+function closeSetupModal() { document.getElementById('setupModal').classList.remove('open'); }
+function applyNewGame() {
+  aiLevel = parseInt(document.getElementById('selMode').value, 10);
+  choSetup = document.getElementById('selChoSetup').value;
+  hanSetup = document.getElementById('selHanSetup').value;
+  const labels = { 0: '2인용 대전', 1: 'AI 10급(입문)', 2: 'AI 9급(초급)', 3: 'AI 7급(중급)', 4: 'AI 5급(상급)' };
+  document.getElementById('modeLabel').textContent = labels[aiLevel];
+  closeSetupModal();
+  initBoard();
+}
+
+function getSetupOrder(code) {
+  // cols 1,2 and 6,7
+  if (code === 'MSMS') return ['H', 'E', 'H', 'E'];
+  if (code === 'SMSM') return ['E', 'H', 'E', 'H'];
+  if (code === 'MSSM') return ['H', 'E', 'E', 'H'];
+  return ['E', 'H', 'H', 'E'];
+}
+
+function initBoard() {
+  board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+  const hOrder = getSetupOrder(hanSetup);
+  const cOrder = getSetupOrder(choSetup);
+
+  // 한 (위쪽 0~3행)
+  board[0][0] = { side: 'han', type: 'R' };
+  board[0][1] = { side: 'han', type: hOrder[0] };
+  board[0][2] = { side: 'han', type: hOrder[1] };
+  board[0][3] = { side: 'han', type: 'A' };
+  board[0][5] = { side: 'han', type: 'A' };
+  board[0][6] = { side: 'han', type: hOrder[2] };
+  board[0][7] = { side: 'han', type: hOrder[3] };
+  board[0][8] = { side: 'han', type: 'R' };
+  board[1][4] = { side: 'han', type: 'K' };
+  board[2][1] = { side: 'han', type: 'C' };
+  board[2][7] = { side: 'han', type: 'C' };
+  [0, 2, 4, 6, 8].forEach(c => board[3][c] = { side: 'han', type: 'P' });
+
+  // 초 (아래쪽 6~9행)
+  board[9][0] = { side: 'cho', type: 'R' };
+  board[9][1] = { side: 'cho', type: cOrder[0] };
+  board[9][2] = { side: 'cho', type: cOrder[1] };
+  board[9][3] = { side: 'cho', type: 'A' };
+  board[9][5] = { side: 'cho', type: 'A' };
+  board[9][6] = { side: 'cho', type: cOrder[2] };
+  board[9][7] = { side: 'cho', type: cOrder[3] };
+  board[9][8] = { side: 'cho', type: 'R' };
+  board[8][4] = { side: 'cho', type: 'K' };
+  board[7][1] = { side: 'cho', type: 'C' };
+  board[7][7] = { side: 'cho', type: 'C' };
+  [0, 2, 4, 6, 8].forEach(c => board[6][c] = { side: 'cho', type: 'P' });
+
+  turn = 'cho';
+  selected = null;
+  legalMoves = [];
+  lastMove = null;
+  history = [];
+  gameOver = false;
+  aiThinking = false;
+  updateStatus('대국이 시작되었습니다. 초(楚)부터 먼저 둡니다.');
+  drawBoard();
+}
+
+function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+
+function inPalace(r, c, side) {
+  if (c < 3 || c > 5) return false;
+  if (side === 'han') return r >= 0 && r <= 2;
+  if (side === 'cho') return r >= 7 && r <= 9;
+  return (r >= 0 && r <= 2) || (r >= 7 && r <= 9);
+}
+
+function palaceDiagonals(r, c) {
+  const res = [];
+  // 한 궁성 (0..2, 3..5)
+  if (r === 1 && c === 4) res.push([0,3],[0,5],[2,3],[2,5]);
+  if ((r === 0 || r === 2) && (c === 3 || c === 5)) res.push([1,4]);
+  // 초 궁성 (7..9, 3..5)
+  if (r === 8 && c === 4) res.push([7,3],[7,5],[9,3],[9,5]);
+  if ((r === 7 || r === 9) && (c === 3 || c === 5)) res.push([8,4]);
+  return res;
+}
+
+function getPseudoMoves(b, r, c) {
+  const p = b[r][c];
+  if (!p) return [];
+  const moves = [];
+  const side = p.side;
+
+  const pushIfValid = (nr, nc) => {
+    if (!inBounds(nr, nc)) return false;
+    const t = b[nr][nc];
+    if (!t || t.side !== side) moves.push([nr, nc]);
+    return !t;
+  };
+
+  if (p.type === 'K' || p.type === 'A') {
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (const [dr, dc] of dirs) {
+      const nr = r + dr, nc = c + dc;
+      if (inPalace(nr, nc, side)) pushIfValid(nr, nc);
+    }
+    for (const [nr, nc] of palaceDiagonals(r, c)) {
+      if (inPalace(nr, nc, side)) pushIfValid(nr, nc);
+    }
+  } else if (p.type === 'R') {
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (inBounds(nr, nc)) {
+        if (!pushIfValid(nr, nc)) break;
+        nr += dr; nc += dc;
+      }
+    }
+    // 궁성 사선
+    for (const [nr, nc] of palaceDiagonals(r, c)) {
+      pushIfValid(nr, nc);
+      if (!b[nr][nc]) {
+        const nnr = nr + (nr - r), nnc = nc + (nc - c);
+        if (inPalace(nnr, nnc)) pushIfValid(nnr, nnc);
+      }
+    }
+  } else if (p.type === 'C') {
+    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      let jumped = false;
+      while (inBounds(nr, nc)) {
+        const t = b[nr][nc];
+        if (!jumped) {
+          if (t) {
+            if (t.type === 'C') break; // 포는 포를 넘을 수 없음
+            jumped = true;
+          }
+        } else {
+          if (!t) {
+            moves.push([nr, nc]);
+          } else {
+            if (t.side !== side && t.type !== 'C') moves.push([nr, nc]);
+            break;
+          }
+        }
+        nr += dr; nc += dc;
+      }
+    }
+    // 궁성 사선 포 이동 (중앙에 다리가 있을 때)
+    if ((r === 0 || r === 2) && (c === 3 || c === 5)) {
+      const mid = b[1][4];
+      const tr = 2 - r, tc = 8 - c;
+      if (mid && mid.type !== 'C') {
+        const dest = b[tr][tc];
+        if (!dest || (dest.side !== side && dest.type !== 'C')) moves.push([tr, tc]);
+      }
+    }
+    if ((r === 7 || r === 9) && (c === 3 || c === 5)) {
+      const mid = b[8][4];
+      const tr = 16 - r, tc = 8 - c;
+      if (mid && mid.type !== 'C') {
+        const dest = b[tr][tc];
+        if (!dest || (dest.side !== side && dest.type !== 'C')) moves.push([tr, tc]);
+      }
+    }
+  } else if (p.type === 'H') {
+    const steps = [
+      [-1, 0, -2, -1], [-1, 0, -2, 1],
+      [1, 0, 2, -1], [1, 0, 2, 1],
+      [0, -1, -1, -2], [0, -1, 1, -2],
+      [0, 1, -1, 2], [0, 1, 1, 2]
+    ];
+    for (const [mr, mc, dr, dc] of steps) {
+      if (inBounds(r + mr, c + mc) && !b[r + mr][c + mc]) {
+        pushIfValid(r + dr, c + dc);
+      }
+    }
+  } else if (p.type === 'E') {
+    const steps = [
+      [-1, 0, -2, -1, -3, -2], [-1, 0, -2, 1, -3, 2],
+      [1, 0, 2, -1, 3, -2], [1, 0, 2, 1, 3, 2],
+      [0, -1, -1, -2, -2, -3], [0, -1, 1, -2, 2, -3],
+      [0, 1, -1, 2, -2, 3], [0, 1, 1, 2, 2, 3]
+    ];
+    for (const [m1r, m1c, m2r, m2c, dr, dc] of steps) {
+      if (inBounds(r + m1r, c + m1c) && !b[r + m1r][c + m1c] &&
+          inBounds(r + m2r, c + m2c) && !b[r + m2r][c + m2c]) {
+        pushIfValid(r + dr, c + dc);
+      }
+    }
+  } else if (p.type === 'P') {
+    const fwd = side === 'cho' ? -1 : 1;
+    pushIfValid(r + fwd, c);
+    pushIfValid(r, c - 1);
+    pushIfValid(r, c + 1);
+    for (const [nr, nc] of palaceDiagonals(r, c)) {
+      if ((nr - r) === fwd) pushIfValid(nr, nc);
+    }
+  }
+  return moves;
+}
+
+function findKing(b, side) {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (b[r][c] && b[r][c].side === side && b[r][c].type === 'K') return [r, c];
+    }
+  }
+  return null;
+}
+
+function isInCheck(b, side) {
+  const kingPos = findKing(b, side);
+  if (!kingPos) return true;
+  const opp = side === 'cho' ? 'han' : 'cho';
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (b[r][c] && b[r][c].side === opp) {
+        const pm = getPseudoMoves(b, r, c);
+        if (pm.some(([mr, mc]) => mr === kingPos[0] && mc === kingPos[1])) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isBikjang(b) {
+  const ck = findKing(b, 'cho');
+  const hk = findKing(b, 'han');
+  if (!ck || !hk || ck[1] !== hk[1]) return false;
+  for (let r = hk[0] + 1; r < ck[0]; r++) {
+    if (b[r][ck[1]]) return false;
+  }
+  return true;
+}
+
+function getLegalMoves(b, r, c) {
+  const p = b[r][c];
+  if (!p) return [];
+  const pseudo = getPseudoMoves(b, r, c);
+  const valid = [];
+  for (const [nr, nc] of pseudo) {
+    const saved = b[nr][nc];
+    b[nr][nc] = p;
+    b[r][c] = null;
+    if (!isInCheck(b, p.side)) valid.push([nr, nc]);
+    b[r][c] = p;
+    b[nr][nc] = saved;
+  }
+  return valid;
+}
+
+function hasAnyLegalMove(b, side) {
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (b[r][c] && b[r][c].side === side && getLegalMoves(b, r, c).length > 0) return true;
+    }
+  }
+  return false;
+}
+
+function calcScores(b) {
+  let cho = 0, han = 1.5; // 한 덤 1.5점
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+      if (p.side === 'cho') cho += PIECE_VALUES[p.type];
+      else han += PIECE_VALUES[p.type];
+    }
+  }
+  return { cho, han };
+}
+
+function updateStatus(msg) {
+  const badge = document.getElementById('turnBadge');
+  badge.textContent = turn === 'cho' ? '초(楚) 차례' : '한(漢) 차례';
+  badge.className = 'turn-badge ' + (turn === 'cho' ? 'turn-cho' : 'turn-han');
+  const sc = calcScores(board);
+  document.getElementById('scoreText').textContent = `초 ${sc.cho.toFixed(1)} : 한 ${sc.han.toFixed(1)}`;
+  if (msg) document.getElementById('commentary').textContent = msg;
+}
+
+function makeMove(r1, c1, r2, c2) {
+  const moving = board[r1][c1];
+  const captured = board[r2][c2];
+  history.push({
+    r1, c1, r2, c2, moving, captured, turn, lastMove
+  });
+  board[r2][c2] = moving;
+  board[r1][c1] = null;
+  lastMove = { r1, c1, r2, c2 };
+  selected = null;
+  legalMoves = [];
+
+  const nextSide = turn === 'cho' ? 'han' : 'cho';
+  turn = nextSide;
+
+  const check = isInCheck(board, nextSide);
+  const anyMove = hasAnyLegalMove(board, nextSide);
+
+  if (!anyMove) {
+    gameOver = true;
+    playClickSound('check');
+    const winner = nextSide === 'cho' ? '한(漢)' : '초(楚)';
+    updateStatus(check ? `외통수! ${winner} 승리입니다!` : `더 이상 둘 수가 없어 ${winner} 승리입니다!`);
+    drawBoard();
+    return;
+  }
+
+  if (isBikjang(board)) {
+    playClickSound('check');
+    updateStatus('빅장 상태입니다! 피하지 않으면 무승부가 됩니다.');
+  } else if (check) {
+    playClickSound('check');
+    updateStatus(nextSide === 'cho' ? '장군! 초(楚)는 멍군을 부르세요.' : '장군! 한(漢)이 수비 중입니다.');
+  } else {
+    playClickSound(captured ? 'capture' : 'move');
+    const sc = calcScores(board);
+    const diff = sc.cho - sc.han;
+    let comment = `${moving.side === 'cho' ? '초' : '한'}의 착수 완료.`;
+    if (diff >= 5) comment = '초(楚)가 기물 우세를 점하며 유리하게 이끌고 있습니다.';
+    else if (diff <= -5) comment = '한(漢)이 점수에서 앞서며 공세를 이어가고 있습니다.';
+    else comment = '팽팽한 균형 속에 수읽기가 이어지고 있습니다.';
+    updateStatus(comment);
+  }
+
+  drawBoard();
+
+  if (!gameOver && aiLevel > 0 && turn === 'han') {
+    aiThinking = true;
+    document.getElementById('commentary').textContent = 'AI가 다음 수를 깊이 수읽기 중입니다...';
+    setTimeout(runAI, 180);
+  }
+}
+
+function passTurn() {
+  if (gameOver || aiThinking) return;
+  if (isInCheck(board, turn)) {
+    updateStatus('장군 상태에서는 한 수 쉴 수 없습니다!');
+    return;
+  }
+  if (isBikjang(board)) {
+    gameOver = true;
+    updateStatus('빅장 상태에서 한 수 쉼으로 무승부 종료되었습니다.');
+    return;
+  }
+  history.push({ pass: true, turn, lastMove });
+  turn = turn === 'cho' ? 'han' : 'cho';
+  selected = null;
+  legalMoves = [];
+  playClickSound('move');
+  updateStatus('한 수를 쉬고 차례를 넘겼습니다.');
+  drawBoard();
+  if (!gameOver && aiLevel > 0 && turn === 'han') {
+    aiThinking = true;
+    setTimeout(runAI, 180);
+  }
+}
+
+function undoMove() {
+  if (aiThinking || history.length === 0) return;
+  const steps = (aiLevel > 0 && history.length >= 2 && turn === 'cho') ? 2 : 1;
+  for (let i = 0; i < steps && history.length > 0; i++) {
+    const h = history.pop();
+    if (!h.pass) {
+      board[h.r1][h.c1] = h.moving;
+      board[h.r2][h.c2] = h.captured;
+    }
+    turn = h.turn;
+    lastMove = h.lastMove;
+  }
+  selected = null;
+  legalMoves = [];
+  gameOver = false;
+  updateStatus('이전 수로 무르기를 완료했습니다.');
+  drawBoard();
+}
+
+// 7급 AI 평가 및 알파-베타 탐색
+function evaluateBoard(b) {
+  let score = 15; // 한 덤 반영 (1.5 * 10)
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = b[r][c];
+      if (!p) continue;
+      let val = PIECE_VALUES[p.type] * 10;
+      // 중앙 진출 및 전진 가중치
+      if (p.type === 'P') {
+        val += p.side === 'han' ? r * 1.4 : (9 - r) * 1.4;
+        if (c >= 3 && c <= 5) val += 2;
+      } else if (p.type === 'C' || p.type === 'H') {
+        if (c >= 2 && c <= 6) val += 2.5;
+      } else if (p.type === 'R') {
+        if (r >= 2 && r <= 7) val += 3;
+      }
+      score += (p.side === 'han') ? val : -val;
+    }
+  }
+  return score;
+}
+
+function getAllMovesForSide(b, side) {
+  const all = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (b[r][c] && b[r][c].side === side) {
+        const ms = getLegalMoves(b, r, c);
+        for (const [nr, nc] of ms) {
+          const cap = b[nr][nc];
+          const orderScore = cap ? PIECE_VALUES[cap.type] * 10 - PIECE_VALUES[b[r][c].type] : 0;
+          all.push({ r1: r, c1: c, r2: nr, c2: nc, orderScore });
+        }
+      }
+    }
+  }
+  all.sort((a, b) => b.orderScore - a.orderScore);
+  return all;
+}
+
+function minimax(b, depth, alpha, beta, maximizing) {
+  if (depth === 0) return evaluateBoard(b);
+  const side = maximizing ? 'han' : 'cho';
+  const moves = getAllMovesForSide(b, side);
+  if (moves.length === 0) return maximizing ? -9999 : 9999;
+
+  if (maximizing) {
+    let maxEval = -Infinity;
+    for (const m of moves) {
+      const saved = b[m.r2][m.c2];
+      b[m.r2][m.c2] = b[m.r1][m.c1];
+      b[m.r1][m.c1] = null;
+      const ev = minimax(b, depth - 1, alpha, beta, false);
+      b[m.r1][m.c1] = b[m.r2][m.c2];
+      b[m.r2][m.c2] = saved;
+      if (ev > maxEval) maxEval = ev;
+      if (ev > alpha) alpha = ev;
+      if (beta <= alpha) break;
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (const m of moves) {
+      const saved = b[m.r2][m.c2];
+      b[m.r2][m.c2] = b[m.r1][m.c1];
+      b[m.r1][m.c1] = null;
+      const ev = minimax(b, depth - 1, alpha, beta, true);
+      b[m.r1][m.c1] = b[m.r2][m.c2];
+      b[m.r2][m.c2] = saved;
+      if (ev < minEval) minEval = ev;
+      if (ev < beta) beta = ev;
+      if (beta <= alpha) break;
+    }
+    return minEval;
+  }
+}
+
+function runAI() {
+  const moves = getAllMovesForSide(board, 'han');
+  if (moves.length === 0) {
+    aiThinking = false;
+    return;
+  }
+  const depth = aiLevel === 1 ? 1 : (aiLevel === 2 ? 2 : 3);
+  let bestMoves = [];
+  let bestScore = -Infinity;
+
+  for (const m of moves) {
+    const saved = board[m.r2][m.c2];
+    board[m.r2][m.c2] = board[m.r1][m.c1];
+    board[m.r1][m.c1] = null;
+    const sc = minimax(board, depth - 1, -Infinity, Infinity, false);
+    board[m.r1][m.c1] = board[m.r2][m.c2];
+    board[m.r2][m.c2] = saved;
+
+    if (sc > bestScore) {
+      bestScore = sc;
+      bestMoves = [m];
+    } else if (Math.abs(sc - bestScore) < 0.01) {
+      bestMoves.push(m);
+    }
+  }
+
+  const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+  aiThinking = false;
+  makeMove(chosen.r1, chosen.c1, chosen.r2, chosen.c2);
+}
+
+// Canvas 그리기
+function drawOctagon(cx, cy, radius) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const angle = (Math.PI / 8) + (i * Math.PI / 4);
+    const x = cx + radius * Math.cos(angle);
+    const y = cy + radius * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawBoard() {
+  // 나무 판 배경
+  const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  grad.addColorStop(0, '#deb068');
+  grad.addColorStop(1, '#c38c43');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 외곽 테두리
+  ctx.strokeStyle = '#3d2510';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(PAD_X - 10, PAD_Y - 10, CELL_W * (COLS - 1) + 20, CELL_H * (ROWS - 1) + 20);
+
+  // 가로·세로 격자선
+  ctx.strokeStyle = '#3d2510';
+  ctx.lineWidth = 1.6;
+  for (let r = 0; r < ROWS; r++) {
+    ctx.beginPath();
+    ctx.moveTo(PAD_X, PAD_Y + r * CELL_H);
+    ctx.lineTo(PAD_X + (COLS - 1) * CELL_W, PAD_Y + r * CELL_H);
+    ctx.stroke();
+  }
+  for (let c = 0; c < COLS; c++) {
+    ctx.beginPath();
+    ctx.moveTo(PAD_X + c * CELL_W, PAD_Y);
+    ctx.lineTo(PAD_X + c * CELL_W, PAD_Y + (ROWS - 1) * CELL_H);
+    ctx.stroke();
+  }
+
+  // 궁성 대각선 (위 & 아래)
+  const drawDiag = (r1, c1, r2, c2) => {
+    ctx.beginPath();
+    ctx.moveTo(PAD_X + c1 * CELL_W, PAD_Y + r1 * CELL_H);
+    ctx.lineTo(PAD_X + c2 * CELL_W, PAD_Y + r2 * CELL_H);
+    ctx.stroke();
+  };
+  drawDiag(0, 3, 2, 5); drawDiag(0, 5, 2, 3);
+  drawDiag(7, 3, 9, 5); drawDiag(7, 5, 9, 3);
+
+  // 화점 표시
+  const dots = [[2,1],[2,7],[3,0],[3,2],[3,4],[3,6],[3,8],[6,0],[6,2],[6,4],[6,6],[6,8],[7,1],[7,7]];
+  ctx.fillStyle = '#3d2510';
+  for (const [r, c] of dots) {
+    ctx.beginPath();
+    ctx.arc(PAD_X + c * CELL_W, PAD_Y + r * CELL_H, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 직전 수 하이라이트
+  if (lastMove) {
+    ctx.strokeStyle = 'rgba(255, 235, 59, 0.85)';
+    ctx.lineWidth = 3;
+    [[lastMove.r1, lastMove.c1], [lastMove.r2, lastMove.c2]].forEach(([r, c]) => {
+      ctx.strokeRect(PAD_X + c * CELL_W - 22, PAD_Y + r * CELL_H - 22, 44, 44);
+    });
+  }
+
+  // 기물 그리기
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const cx = PAD_X + c * CELL_W;
+      const cy = PAD_Y + r * CELL_H;
+      const rad = p.type === 'K' ? 25 : (['R','C','H','E'].includes(p.type) ? 21 : 18);
+
+      // 그림자
+      ctx.save();
+      ctx.translate(2, 3);
+      drawOctagon(cx, cy, rad);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fill();
+      ctx.restore();
+
+      // 기물 몸체
+      drawOctagon(cx, cy, rad);
+      ctx.fillStyle = '#f8e6c2';
+      ctx.fill();
+      ctx.lineWidth = (selected && selected[0] === r && selected[1] === c) ? 3.5 : 2;
+      ctx.strokeStyle = (selected && selected[0] === r && selected[1] === c) ? '#eab308' : '#593716';
+      ctx.stroke();
+
+      // 한자 텍스트
+      ctx.fillStyle = p.side === 'cho' ? '#14532d' : '#b91c1c';
+      ctx.font = `900 ${p.type === 'K' ? 24 : (rad > 19 ? 20 : 17)}px "Malgun Gothic", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(HANJA[p.side][p.type], cx, cy + 1);
+    }
+  }
+
+  // 이동 가능 위치 표시
+  for (const [mr, mc] of legalMoves) {
+    const cx = PAD_X + mc * CELL_W;
+    const cy = PAD_Y + mr * CELL_H;
+    ctx.beginPath();
+    ctx.arc(cx, cy, board[mr][mc] ? 22 : 8, 0, Math.PI * 2);
+    if (board[mr][mc]) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.9)';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.85)';
+      ctx.fill();
+    }
+  }
+}
+
+canvas.addEventListener('click', (e) => {
+  if (gameOver || aiThinking) return;
+  if (aiLevel > 0 && turn === 'han') return;
+
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+
+  const c = Math.round((x - PAD_X) / CELL_W);
+  const r = Math.round((y - PAD_Y) / CELL_H);
+  if (!inBounds(r, c)) return;
+
+  // 이미 선택된 기물의 이동 가능 칸 클릭 시
+  if (selected && legalMoves.some(([mr, mc]) => mr === r && mc === c)) {
+    makeMove(selected[0], selected[1], r, c);
+    return;
+  }
+
+  // 자기 편 기물 선택
+  const p = board[r][c];
+  if (p && p.side === turn) {
+    selected = [r, c];
+    legalMoves = getLegalMoves(board, r, c);
+    playClickSound('move');
+    drawBoard();
+  } else {
+    selected = null;
+    legalMoves = [];
+    drawBoard();
+  }
+});
+
+initBoard();
+</script>
+</body>
+</html>

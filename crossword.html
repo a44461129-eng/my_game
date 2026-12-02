@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>한국어 가로세로 낱말풀이</title>
+<style>
+  :root {
+    --bg: #f6f1e7;
+    --card: #ffffff;
+    --ink: #2c241b;
+    --block: #3b2e22;
+    --accent: #b83227;
+    --blue: #1d4e89;
+    --green: #1f6f43;
+    --gold: #d9a036;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 12px 32px;
+  }
+  .top-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+  .home-btn {
+    text-decoration: none;
+    background: var(--ink);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .stage-select {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1.5px solid var(--ink);
+    background: #fff;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+  h1 {
+    font-size: 1.35rem;
+    margin-bottom: 10px;
+    text-align: center;
+    color: var(--ink);
+  }
+  .grid-container {
+    width: min(90vw, 392px);
+    height: min(90vw, 392px);
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    background: var(--ink);
+    border: 3px solid var(--ink);
+    border-radius: 8px;
+    gap: 2px;
+    box-shadow: 0 8px 20px rgba(44, 36, 27, 0.18);
+    margin-bottom: 12px;
+  }
+  .cell {
+    position: relative;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.1rem, 4.5vw, 1.45rem);
+    font-weight: 900;
+    cursor: pointer;
+    user-select: none;
+  }
+  .cell.block {
+    background: var(--block);
+    cursor: default;
+  }
+  .cell.in-word { background: #fef3c7; }
+  .cell.active { background: #fde047; outline: 2.5px solid var(--accent); z-index: 2; }
+  .cell.solved { color: var(--green); background: #ecfdf5; }
+  .cell.wrong { color: var(--accent); background: #fef2f2; }
+  .cell-num {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #574838;
+    line-height: 1;
+  }
+  .clue-box {
+    width: 100%;
+    max-width: 520px;
+    background: #fff;
+    border: 2px solid #d5c7b2;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .clue-dir {
+    display: inline-block;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 5px;
+    margin-bottom: 5px;
+  }
+  .clue-text { font-size: 1rem; font-weight: 700; line-height: 1.45; }
+  .hint-display { margin-top: 6px; font-size: 0.88rem; color: var(--accent); font-weight: 800; }
+
+  .input-row {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .word-input {
+    flex: 1;
+    padding: 10px 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #fff;
+  }
+  .submit-btn {
+    padding: 10px 16px;
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  .syllable-pad {
+    width: 100%;
+    max-width: 520px;
+    background: #ebe2d3;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .pad-title { font-size: 0.8rem; font-weight: 700; color: #5c4d3c; margin-bottom: 6px; }
+  .pad-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+  }
+  .syl-btn {
+    width: 40px;
+    height: 40px;
+    background: #fff;
+    border: 1.5px solid #9c8972;
+    border-radius: 7px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    color: var(--ink);
+  }
+  .syl-btn:active { background: #fde047; }
+
+  .tool-btns {
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .tool-btn {
+    padding: 9px 4px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #fff;
+    cursor: pointer;
+  }
+  .clue-lists {
+    width: 100%;
+    max-width: 520px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .list-card {
+    background: #fff;
+    border: 1.5px solid #d5c7b2;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .list-card h3 { font-size: 0.95rem; margin-bottom: 6px; color: var(--blue); border-bottom: 1px solid #eee; padding-bottom: 4px; }
+  .clue-item {
+    font-size: 0.84rem;
+    padding: 5px 4px;
+    cursor: pointer;
+    border-radius: 5px;
+    line-height: 1.35;
+  }
+  .clue-item:hover { background: #f3ece0; }
+  .clue-item.done { text-decoration: line-through; color: #8c7f70; }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <a href="index.html" class="home-btn">&larr; 게임 선택</a>
+    <select id="stageSelect" class="stage-select" onchange="loadStage(parseInt(this.value, 10))">
+      <option value="0">제1마당: 사자성어와 상식</option>
+      <option value="1">제2마당: 속담과 자연</option>
+      <option value="2">제3마당: 우리 역사와 문화</option>
+      <option value="3">제4마당: 과학 상식과 우주</option>
+      <option value="4">제5마당: 명승지와 지리</option>
+    </select>
+  </div>
+
+  <h1>한국어 가로세로 낱말풀이</h1>
+
+  <div class="grid-container" id="grid"></div>
+
+  <div class="clue-box">
+    <span class="clue-dir" id="activeDir">가로 1번</span>
+    <div class="clue-text" id="activeClue">열쇠를 선택하세요.</div>
+    <div class="hint-display" id="hintText"></div>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="wordInput" class="word-input" placeholder="선택한 낱말 전체 입력 후 엔터" onkeydown="if(event.key==='Enter') submitWord()">
+    <button class="submit-btn" onclick="submitWord()">정답 넣기</button>
+  </div>
+
+  <div class="syllable-pad">
+    <div class="pad-title">터치 글자판 (칸을 누른 뒤 아래 글자를 눌러도 입력됩니다)</div>
+    <div class="pad-keys" id="padKeys"></div>
+  </div>
+
+  <div class="tool-btns">
+    <button class="tool-btn" style="background:#b45309;" onclick="showChosung()">초성 힌트</button>
+    <button class="tool-btn" style="background:#0f766e;" onclick="revealOne()">한 글자 공개</button>
+    <button class="tool-btn" style="background:#1f6f43;" onclick="checkAnswers()">정답 확인</button>
+    <button class="tool-btn" style="background:#475569;" onclick="resetStage()">다시 풀기</button>
+  </div>
+
+  <div class="clue-lists">
+    <div class="list-card">
+      <h3>가로 열쇠</h3>
+      <div id="acrossList"></div>
+    </div>
+    <div class="list-card">
+      <h3>세로 열쇠</h3>
+      <div id="downList"></div>
+    </div>
+  </div>
+
+<script>
+const STAGES = [
+  {
+    words: [
+      { num: 1, dir: 'A', r: 0, c: 0, word: '금상첨화', clue: '비단 위에 꽃을 더한다는 뜻으로, 좋은 일 위에 또 좋은 일이 더해짐' },
+      { num: 2, dir: 'D', r: 0, c: 1, word: '상부상조', clue: '서로 돕고 서로 의지함' },
+      { num: 3, dir: 'A', r: 3, c: 1, word: '조삼모사', clue: '아침에 셋, 저녁에 넷이라는 뜻으로 잔꾀로 남을 속임' },
+      { num: 4, dir: 'D', r: 3, c: 4, word: '사필귀정', clue: '모든 일은 결국 반드시 바른길로 돌아감' },
+      { num: 5, dir: 'A', r: 6, c: 2, word: '과정평가', clue: '결과뿐 아니라 진행 과정을 살피어 가치를 매김' },
+      { num: 6, dir: 'D', r: 0, c: 3, word: '화룡점정', clue: '용을 그린 후 마지막으로 눈동자를 찍어 완성함' },
+      { num: 7, dir: 'A', r: 1, c: 3, word: '룡꿈해몽', clue: '용이 나오는 길몽을 풀이함 (첫 글자: 룡)' },
+      { num: 8, dir: 'D', r: 4, c: 6, word: '일석이조', clue: '돌 한 개를 던져 새 두 마리를 잡음' }
+    ]
+  },
+  {
+    words: [
+      { num: 1, dir: 'A', r: 0, c: 1, word: '산넘어산', clue: '갈수록 더욱 어려운 고비가 닥침을 이르는 속담' },
+      { num: 2, dir: 'D', r: 0, c: 1, word: '산수유꽃', clue: '이른 봄 잎보다 먼저 노랗게 피는 나무의 꽃' },
+      { num: 3, dir: 'A', r: 2, c: 1, word: '유유자적', clue: '속세를 떠나 아무 속박 없이 조용하고 편안하게 삶' },
+      { num: 4, dir: 'D', r: 0, c: 4, word: '산림욕장', clue: '숲속의 맑은 공기를 마시며 심신을 단련하는 곳' },
+      { num: 5, dir: 'A', r: 5, c: 0, word: '무궁화꽃', clue: '우리나라의 국화로 여름부터 가을까지 피는 꽃' },
+      { num: 6, dir: 'D', r: 4, c: 2, word: '무지개빛', clue: '비 온 뒤 하늘에 뜨는 일곱 빛깔' }
+    ]
+  },
+  {
+    words: [
+      { num: 1, dir: 'A', r: 0, c: 0, word: '세종대왕', clue: '훈민정음을 창제하신 조선 제4대 임금' },
+      { num: 2, dir: 'D', r: 0, c: 2, word: '대동여지도', clue: '김정호가 제작한 조선의 정밀한 전국 지도' },
+      { num: 3, dir: 'A', r: 2, c: 2, word: '여우비', clue: '맑은 날에 잠깐 뿌리는 비' },
+      { num: 4, dir: 'A', r: 4, c: 1, word: '도자기공예', clue: '흙을 빚어 가마에 구워 만드는 전통 예술' },
+      { num: 5, dir: 'D', r: 3, c: 5, word: '한글날', clue: '매년 10월 9일로 훈민정음 반포를 기념하는 날' },
+      { num: 6, dir: 'A', r: 5, c: 5, word: '날개옷', clue: '선녀와 나무꾼 설화에서 선녀가 입던 옷' }
+    ]
+  },
+  {
+    words: [
+      { num: 1, dir: 'A', r: 0, c: 1, word: '은하수길', clue: '맑은 밤하늘을 가로지르는 수많은 별들의 무리' },
+      { num: 2, dir: 'D', r: 0, c: 3, word: '수성탐사', clue: '태양계에서 태양과 가장 가까운 행성을 조사함' },
+      { num: 3, dir: 'A', r: 3, c: 2, word: '사계절', clue: '봄, 여름, 가을, 겨울의 네 계절' },
+      { num: 4, dir: 'D', r: 2, c: 0, word: '광합성', clue: '식물이 빛 에너지를 이용해 양분을 만드는 작용' },
+      { num: 5, dir: 'A', r: 4, c: 0, word: '성층권', clue: '대류권 위쪽 약 10~50km 사이의 대기층' },
+      { num: 6, dir: 'D', r: 4, c: 2, word: '권운층', clue: '높은 하늘에 깃털 모양으로 떠 있는 맑은 날의 구름' }
+    ]
+  },
+  {
+    words: [
+      { num: 1, dir: 'A', r: 0, c: 0, word: '백두산천지', clue: '백두산 정상 화구에 물이 고여 이루어진 호수' },
+      { num: 2, dir: 'D', r: 0, c: 2, word: '산호초섬', clue: '산호의 유해가 쌓여 만들어진 열대 바다의 섬' },
+      { num: 3, dir: 'A', r: 3, c: 2, word: '섬진강', clue: '전북 진안에서 발원해 남해로 흐르는 강' },
+      { num: 4, dir: 'D', r: 3, c: 4, word: '강원도', clue: '태백산맥을 끼고 동해와 접한 대한민국의 도' },
+      { num: 5, dir: 'A', r: 5, c: 3, word: '도청소재지', clue: '도의 행정 기관인 도청이 자리 잡은 도시' }
+    ]
+  }
+];
+
+let stageIdx = 0;
+let gridData = [];
+let userGrid = [];
+let activeWord = null;
+let activeCell = [0, 0];
+
+const CHOSUNG_LIST = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function getChosung(str) {
+  return str.split('').map(ch => {
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return ch;
+    return CHOSUNG_LIST[Math.floor(code / 588)];
+  }).join(' ');
+}
+
+function loadStage(idx) {
+  stageIdx = idx;
+  gridData = Array.from({ length: 8 }, () => Array(8).fill(null));
+  userGrid = Array.from({ length: 8 }, () => Array(8).fill(''));
+
+  const st = STAGES[stageIdx];
+  const allChars = new Set();
+
+  st.words.forEach(w => {
+    for (let i = 0; i < w.word.length; i++) {
+      const r = w.dir === 'A' ? w.r : w.r + i;
+      const c = w.dir === 'A' ? w.c + i : w.c;
+      if (r < 8 && c < 8) {
+        if (!gridData[r][c]) gridData[r][c] = { char: w.word[i], num: null, words: [] };
+        if (i === 0) gridData[r][c].num = w.num;
+        gridData[r][c].words.push(w);
+        allChars.add(w.word[i]);
+      }
+    }
+  });
+
+  // 음절 키패드 구성
+  const pad = document.getElementById('padKeys');
+  pad.innerHTML = '';
+  const shuffled = Array.from(allChars).sort(() => Math.random() - 0.5);
+  shuffled.forEach(ch => {
+    const btn = document.createElement('button');
+    btn.className = 'syl-btn';
+    btn.textContent = ch;
+    btn.onclick = () => inputSyllable(ch);
+    pad.appendChild(btn);
+  });
+
+  activeWord = st.words[0];
+  activeCell = [activeWord.r, activeWord.c];
+  document.getElementById('hintText').textContent = '';
+  render();
+}
+
+function selectWord(w) {
+  activeWord = w;
+  activeCell = [w.r, w.c];
+  document.getElementById('hintText').textContent = '';
+  render();
+}
+
+function onCellClick(r, c) {
+  const cell = gridData[r][c];
+  if (!cell) return;
+  if (activeCell[0] === r && activeCell[1] === c && cell.words.length > 1) {
+    activeWord = cell.words.find(w => w !== activeWord) || cell.words[0];
+  } else if (!cell.words.includes(activeWord)) {
+    activeWord = cell.words[0];
+  }
+  activeCell = [r, c];
+  document.getElementById('hintText').textContent = '';
+  render();
+}
+
+function inputSyllable(ch) {
+  const [r, c] = activeCell;
+  if (!gridData[r][c]) return;
+  userGrid[r][c] = ch;
+  // 다음 칸 이동
+  if (activeWord) {
+    const idx = activeWord.dir === 'A' ? (c - activeWord.c) : (r - activeWord.r);
+    if (idx + 1 < activeWord.word.length) {
+      const nr = activeWord.dir === 'A' ? r : r + 1;
+      const nc = activeWord.dir === 'A' ? c + 1 : c;
+      if (nr < 8 && nc < 8 && gridData[nr][nc]) activeCell = [nr, nc];
+    }
+  }
+  render();
+}
+
+function submitWord() {
+  if (!activeWord) return;
+  const val = document.getElementById('wordInput').value.trim().replace(/\s+/g, '');
+  if (!val) return;
+  for (let i = 0; i < activeWord.word.length && i < val.length; i++) {
+    const r = activeWord.dir === 'A' ? activeWord.r : activeWord.r + i;
+    const c = activeWord.dir === 'A' ? activeWord.c + i : activeWord.c;
+    if (r < 8 && c < 8 && gridData[r][c]) userGrid[r][c] = val[i];
+  }
+  document.getElementById('wordInput').value = '';
+  render();
+}
+
+function showChosung() {
+  if (!activeWord) return;
+  document.getElementById('hintText').textContent = `초성 힌트: [ ${getChosung(activeWord.word)} ] (${activeWord.word.length}글자)`;
+}
+
+function revealOne() {
+  const [r, c] = activeCell;
+  if (!gridData[r][c]) return;
+  userGrid[r][c] = gridData[r][c].char;
+  render();
+}
+
+function checkAnswers() {
+  let allCorrect = true;
+  let filled = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (gridData[r][c]) {
+        if (userGrid[r][c] === gridData[r][c].char) {
+          gridData[r][c].status = 'solved';
+          filled++;
+        } else {
+          allCorrect = false;
+          if (userGrid[r][c]) gridData[r][c].status = 'wrong';
+        }
+      }
+    }
+  }
+  render();
+  if (allCorrect) {
+    alert('축하합니다! 이번 마당의 모든 낱말을 완벽하게 맞히셨습니다!');
+  } else {
+    document.getElementById('hintText').textContent = '초록색은 정답, 빨간색은 다시 확인해 보세요!';
+  }
+}
+
+function resetStage() {
+  loadStage(stageIdx);
+}
+
+function render() {
+  const gridEl = document.getElementById('grid');
+  gridEl.innerHTML = '';
+
+  const wordCells = new Set();
+  if (activeWord) {
+    for (let i = 0; i < activeWord.word.length; i++) {
+      const r = activeWord.dir === 'A' ? activeWord.r : activeWord.r + i;
+      const c = activeWord.dir === 'A' ? activeWord.c + i : activeWord.c;
+      wordCells.add(`${r},${c}`);
+    }
+  }
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const div = document.createElement('div');
+      const data = gridData[r][c];
+      if (!data) {
+        div.className = 'cell block';
+      } else {
+        let cls = 'cell';
+        if (wordCells.has(`${r},${c}`)) cls += ' in-word';
+        if (activeCell[0] === r && activeCell[1] === c) cls += ' active';
+        if (data.status === 'solved') cls += ' solved';
+        if (data.status === 'wrong' && userGrid[r][c] !== data.char) cls += ' wrong';
+        div.className = cls;
+        if (data.num) {
+          const numSpan = document.createElement('span');
+          numSpan.className = 'cell-num';
+          numSpan.textContent = data.num;
+          div.appendChild(numSpan);
+        }
+        div.appendChild(document.createTextNode(userGrid[r][c] || ''));
+        div.onclick = () => onCellClick(r, c);
+      }
+      gridEl.appendChild(div);
+    }
+  }
+
+  if (activeWord) {
+    document.getElementById('activeDir').textContent = `${activeWord.dir === 'A' ? '가로' : '세로'} ${activeWord.num}번`;
+    document.getElementById('activeClue').textContent = activeWord.clue;
+  }
+
+  const acrossEl = document.getElementById('acrossList');
+  const downEl = document.getElementById('downList');
+  acrossEl.innerHTML = '';
+  downEl.innerHTML = '';
+
+  STAGES[stageIdx].words.forEach(w => {
+    const item = document.createElement('div');
+    item.className = 'clue-item';
+    item.textContent = `${w.num}. ${w.clue}`;
+    item.onclick = () => selectWord(w);
+    if (w.dir === 'A') acrossEl.appendChild(item);
+    else downEl.appendChild(item);
+  });
+}
+
+loadStage(0);
+</script>
+</body>
+</html>
